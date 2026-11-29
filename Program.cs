@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection;
 using PersonaLiveTranslator.Components;
 using PersonaLiveTranslator.Services;
 
@@ -12,6 +13,17 @@ builder.Services.AddHttpClient<GeminiTranslationService>(client =>
 {
     client.Timeout = TimeSpan.FromSeconds(30);
 });
+
+// Persist DataProtection keys to the same mounted volume as settings.json.
+// Without this, every `docker run` (image rebuild/redeploy) generates a new
+// key ring, so any antiforgery cookie the browser already holds from a
+// previous container instance fails to decrypt — every new Blazor Server
+// circuit then crashes immediately with AntiforgeryValidationException and
+// the page gets stuck in an infinite reconnect loop until the stale cookie
+// is cleared. Keeping the keys on the volume makes redeploys transparent.
+var keysDir = builder.Configuration["SettingsDirectory"] ?? "/data";
+builder.Services.AddDataProtection()
+    .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(keysDir, "keys")));
 
 var app = builder.Build();
 
