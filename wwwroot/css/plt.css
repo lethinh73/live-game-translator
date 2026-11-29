@@ -24,6 +24,15 @@ html, body {
     box-sizing: border-box;
 }
 
+.plt-title {
+    margin: 0;
+    font-family: "Manufacturing Consent", "UnifrakturMaguntia", "Old English Text MT", serif;
+    font-weight: 400;
+    font-size: 1.9rem;
+    letter-spacing: 0.02em;
+    color: var(--color-text-primary);
+}
+
 .plt-topbar {
     display: flex;
     flex-wrap: wrap;
