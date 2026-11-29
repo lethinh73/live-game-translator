@@ -1,0 +1,262 @@
+html, body {
+    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+}
+
+a, .btn-link {
+    color: #006bb7;
+}
+
+.btn-primary {
+    color: #fff;
+    background-color: #1b6ec2;
+    border-color: #1861ac;
+}
+
+.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
+  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+}
+
+.content {
+    padding-top: 1.1rem;
+}
+
+h1:focus {
+    outline: none;
+}
+
+.valid.modified:not([type=checkbox]) {
+    outline: 1px solid #26b050;
+}
+
+.invalid {
+    outline: 1px solid #e50000;
+}
+
+.validation-message {
+    color: #e50000;
+}
+
+.blazor-error-boundary {
+    background: url(data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNTYiIGhlaWdodD0iNDkiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgeG1sbnM6eGxpbms9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGxpbmsiIG92ZXJmbG93PSJoaWRkZW4iPjxkZWZzPjxjbGlwUGF0aCBpZD0iY2xpcDAiPjxyZWN0IHg9IjIzNSIgeT0iNTEiIHdpZHRoPSI1NiIgaGVpZ2h0PSI0OSIvPjwvY2xpcFBhdGg+PC9kZWZzPjxnIGNsaXAtcGF0aD0idXJsKCNjbGlwMCkiIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0yMzUgLTUxKSI+PHBhdGggZD0iTTI2My41MDYgNTFDMjY0LjcxNyA1MSAyNjUuODEzIDUxLjQ4MzcgMjY2LjYwNiA1Mi4yNjU4TDI2Ny4wNTIgNTIuNzk4NyAyNjcuNTM5IDUzLjYyODMgMjkwLjE4NSA5Mi4xODMxIDI5MC41NDUgOTIuNzk1IDI5MC42NTYgOTIuOTk2QzI5MC44NzcgOTMuNTEzIDI5MSA5NC4wODE1IDI5MSA5NC42NzgyIDI5MSA5Ny4wNjUxIDI4OS4wMzggOTkgMjg2LjYxNyA5OUwyNDAuMzgzIDk5QzIzNy45NjMgOTkgMjM2IDk3LjA2NTEgMjM2IDk0LjY3ODIgMjM2IDk0LjM3OTkgMjM2LjAzMSA5NC4wODg2IDIzNi4wODkgOTMuODA3MkwyMzYuMzM4IDkzLjAxNjIgMjM2Ljg1OCA5Mi4xMzE0IDI1OS40NzMgNTMuNjI5NCAyNTkuOTYxIDUyLjc5ODUgMjYwLjQwNyA1Mi4yNjU4QzI2MS4yIDUxLjQ4MzcgMjYyLjI5NiA1MSAyNjMuNTA2IDUxWk0yNjMuNTg2IDY2LjAxODNDMjYwLjczNyA2Ni4wMTgzIDI1OS4zMTMgNjcuMTI0NSAyNTkuMzEzIDY5LjMzNyAyNTkuMzEzIDY5LjYxMDIgMjU5LjMzMiA2OS44NjA4IDI1OS4zNzEgNzAuMDg4N0wyNjEuNzk1IDg0LjAxNjEgMjY1LjM4IDg0LjAxNjEgMjY3LjgyMSA2OS43NDc1QzI2Ny44NiA2OS43MzA5IDI2Ny44NzkgNjkuNTg3NyAyNjcuODc5IDY5LjMxNzkgMjY3Ljg3OSA2Ny4xMTgyIDI2Ni40NDggNjYuMDE4MyAyNjMuNTg2IDY2LjAxODNaTTI2My41NzYgODYuMDU0N0MyNjEuMDQ5IDg2LjA1NDcgMjU5Ljc4NiA4Ny4zMDA1IDI1OS43ODYgODkuNzkyMSAyNTkuNzg2IDkyLjI4MzcgMjYxLjA0OSA5My41Mjk1IDI2My41NzYgOTMuNTI5NSAyNjYuMTE2IDkzLjUyOTUgMjY3LjM4NyA5Mi4yODM3IDI2Ny4zODcgODkuNzkyMSAyNjcuMzg3IDg3LjMwMDUgMjY2LjExNiA4Ni4wNTQ3IDI2My41NzYgODYuMDU0N1oiIGZpbGw9IiNGRkU1MDAiIGZpbGwtcnVsZT0iZXZlbm9kZCIvPjwvZz48L3N2Zz4=) no-repeat 1rem/1.8rem, #b32121;
+    padding: 1rem 1rem 1rem 3.7rem;
+    color: white;
+}
+
+    .blazor-error-boundary::after {
+        content: "An error has occurred."
+    }
+
+.darker-border-checkbox.form-check-input {
+    border-color: #929292;
+}
+
+.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
+    color: var(--bs-secondary-color);
+    text-align: end;
+}
+
+.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
+    text-align: start;
+}
+
+/* ---------------- PersonaLiveTranslator dark reader UI ---------------- */
+
+html, body {
+    background: #18181B;
+    color: #e4e4e7;
+    margin: 0;
+}
+
+.content {
+    padding: 0 !important;
+}
+
+.plt-root {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-height: 100vh;
+    padding: 1rem 1.25rem;
+    box-sizing: border-box;
+    background: #18181B;
+}
+
+.plt-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    background: #202023;
+    border: 1px solid #2d2d31;
+    border-radius: 10px;
+    padding: 0.6rem 0.75rem;
+}
+
+.plt-spacer {
+    flex: 1 1 auto;
+}
+
+.plt-btn {
+    background: #27272a;
+    color: #e4e4e7;
+    border: 1px solid #3a3a3f;
+    border-radius: 8px;
+    padding: 0.5rem 1rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.plt-btn:hover:not(:disabled) {
+    background: #323236;
+}
+
+.plt-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.plt-btn-primary {
+    background: #16a34a;
+    border-color: #15803d;
+    color: #fff;
+}
+
+.plt-btn-danger {
+    background: #dc2626;
+    border-color: #b91c1c;
+    color: #fff;
+}
+
+.plt-region-label {
+    color: #a1a1aa;
+    font-size: 0.85rem;
+    white-space: nowrap;
+}
+
+.plt-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    font-size: 0.72rem;
+    color: #a1a1aa;
+}
+
+.plt-input {
+    background: #27272a;
+    color: #e4e4e7;
+    border: 1px solid #3a3a3f;
+    border-radius: 6px;
+    padding: 0.45rem 0.6rem;
+}
+
+.plt-apikey {
+    min-width: 180px;
+}
+
+.plt-num {
+    width: 80px;
+}
+
+.plt-glossary {
+    background: #202023;
+    border: 1px solid #2d2d31;
+    border-radius: 10px;
+    padding: 0.5rem 0.75rem;
+    color: #d4d4d8;
+}
+
+.plt-glossary summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.85rem;
+}
+
+.plt-textarea {
+    width: 100%;
+    margin-top: 0.5rem;
+    background: #27272a;
+    color: #e4e4e7;
+    border: 1px solid #3a3a3f;
+    border-radius: 6px;
+    padding: 0.5rem;
+    resize: vertical;
+    box-sizing: border-box;
+}
+
+.plt-status {
+    background: #1e3a2e;
+    border: 1px solid #22c55e;
+    color: #86efac;
+    padding: 0.5rem 0.75rem;
+    border-radius: 8px;
+    font-size: 0.85rem;
+}
+
+.plt-status-error {
+    background: #3a1e1e;
+    border-color: #ef4444;
+    color: #fca5a5;
+}
+
+.plt-reader {
+    background: #202023;
+    border: 1px solid #2d2d31;
+    border-radius: 12px;
+    padding: 1.5rem;
+    min-height: 140px;
+    display: flex;
+    align-items: center;
+}
+
+.plt-current {
+    font-size: 22pt;
+    line-height: 1.4;
+    font-weight: 500;
+    color: #fafafa;
+    width: 100%;
+}
+
+.plt-current.plt-pulse {
+    color: #67e8f9;
+}
+
+.plt-placeholder {
+    color: #52525b;
+    font-style: italic;
+    font-size: 16pt;
+}
+
+.plt-history {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    background: #1c1c1f;
+    border: 1px solid #2d2d31;
+    border-radius: 12px;
+    padding: 0.75rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.plt-history-item {
+    display: flex;
+    gap: 0.75rem;
+    padding: 0.4rem 0;
+    border-bottom: 1px solid #27272a;
+    font-size: 13pt;
+}
+
+.plt-history-item:last-child {
+    border-bottom: none;
+}
+
+.plt-history-time {
+    color: #71717a;
+    font-size: 0.75rem;
+    white-space: nowrap;
+    padding-top: 0.2rem;
+}
+
+.plt-history-text {
+    color: #d4d4d8;
+}
