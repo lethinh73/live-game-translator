@@ -47,7 +47,7 @@
         </label>
 
         <label class="plt-field">
-            Sensitivity
+            Sensitivity (% pixel đổi)
             <input class="plt-input plt-num" type="number" min="0" step="0.5"
                    @bind="Settings.SensitivityThreshold" @bind:after="PersistSettings" />
         </label>
@@ -205,18 +205,25 @@
     }
 
     [JSInvokable]
-    public async Task OnTranslationStart()
+    public Task OnTranslationStart()
     {
         isTranslating = true;
-        currentTranslation = string.Empty;
-        await InvokeAsync(StateHasChanged);
+        // Deliberately do NOT clear currentTranslation here: per user feedback,
+        // flashing the reader blank on every capture (even ones that turn out
+        // to be duplicates of what's already on screen) felt unstable. The
+        // visible text now only changes once OnTranslationDone confirms this
+        // is genuinely new dialogue, via a single atomic swap.
+        return InvokeAsync(StateHasChanged);
     }
 
     [JSInvokable]
-    public async Task OnTranslationChunk(string chunk)
+    public Task OnTranslationChunk(string chunk)
     {
-        currentTranslation += chunk;
-        await InvokeAsync(StateHasChanged);
+        // Intentionally not shown live anymore — see OnTranslationStart. Kept
+        // as a no-op JS-invokable target because the server streams chunks as
+        // they arrive from Gemini and the client still needs somewhere to
+        // send them; the final text comes through OnTranslationDone instead.
+        return Task.CompletedTask;
     }
 
     [JSInvokable]
@@ -230,6 +237,10 @@
             {
                 history.RemoveAt(history.Count - 1);
             }
+            // Only now does the reader's displayed text actually change —
+            // one clean swap instead of streaming in a result that might get
+            // thrown away a moment later as a duplicate.
+            currentTranslation = trimmed;
         }
         isTranslating = false;
         isError = false;

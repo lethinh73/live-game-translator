@@ -14,9 +14,9 @@
         loopHandle: null,
         settings: null,
         region: null, // {x,y,w,h} normalized 0-1 against video intrinsic size
-        prevThumb: null,
+        anchorThumb: null, // binarized 64x16 thumbnail of the last "scene" we anchored to
         stableSinceMs: null,
-        lastSentHash: null,
+        anchorAlreadySent: false,
         thumbCanvas: null,
         thumbCtx: null,
         cropCanvas: null,
@@ -25,7 +25,7 @@
         // drained one at a time over plain HTTP (never over the Blazor circuit —
         // see Program.cs's /api/translate for why). A frame that is still
         // identical to one already queued/in-flight is never enqueued (the
-        // hash check in tick() handles that), but a *new* frame is always
+        // anchor check in tick() handles that), but a *new* frame is always
         // queued even if a previous translation hasn't finished yet, so a fast
         // typewriter sequence never silently drops a line of dialogue.
         queue: [],
@@ -218,11 +218,30 @@
         return out;
     }
 
-    function meanAbsDiff(a, b) {
-        if (!a || !b || a.length !== b.length) return 999;
+    // Binarize the grayscale thumbnail against its own mean brightness. Game
+    // dialogue boxes are near-universally high-contrast (light text on a dark
+    // box or vice versa), so thresholding to black/white collapses away most
+    // of the per-pixel noise introduced by screen-share video re-encoding —
+    // noise that otherwise made a visually static frame compare as "changed"
+    // often enough to cause duplicate translations.
+    function binarize(thumb) {
         let sum = 0;
-        for (let i = 0; i < a.length; i++) sum += Math.abs(a[i] - b[i]);
-        return sum / a.length;
+        for (let i = 0; i < thumb.length; i++) sum += thumb[i];
+        const mean = sum / thumb.length;
+        const out = new Uint8Array(thumb.length);
+        for (let i = 0; i < thumb.length; i++) out[i] = thumb[i] > mean ? 1 : 0;
+        return out;
+    }
+
+    // Percentage of pixels that flipped between two binarized thumbnails.
+    // More robust than averaging raw luma differences: a handful of noisy
+    // pixels barely move this number, while genuine new/changed text (which
+    // flips a sizeable contiguous block of pixels) moves it a lot.
+    function percentPixelsChanged(a, b) {
+        if (!a || !b || a.length !== b.length) return 100;
+        let diff = 0;
+        for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) diff++;
+        return (diff / a.length) * 100;
     }
 
     function cropRectPx() {
@@ -350,23 +369,32 @@
             state.cropCtx = state.cropCanvas.getContext("2d");
         }
 
-        // Fast 64x16 grayscale thumbnail for cheap frame-to-frame diffing.
+        // Fast 64x16 grayscale -> binarized thumbnail for cheap, noise-resistant diffing.
         state.thumbCtx.drawImage(video, rect.x, rect.y, rect.w, rect.h, 0, 0, 64, 16);
-        const thumb = grayscaleThumbHash(state.thumbCtx, 64, 16);
-        const delta = meanAbsDiff(state.prevThumb, thumb);
-        state.prevThumb = thumb;
+        const thumb = binarize(grayscaleThumbHash(state.thumbCtx, 64, 16));
 
-        const threshold = state.settings.sensitivityThreshold;
+        const threshold = state.settings.sensitivityThreshold; // % of pixels that must flip to count as "changed"
         const now = performance.now();
 
-        if (delta > threshold) {
-            // Text is still animating (typewriter effect) or the scene just changed.
+        if (!state.anchorThumb) {
+            // First frame ever: adopt it as the anchor and start the stability clock.
+            state.anchorThumb = thumb;
             state.stableSinceMs = now;
             return;
         }
 
-        if (state.stableSinceMs === null) {
+        const percentChanged = percentPixelsChanged(state.anchorThumb, thumb);
+
+        if (percentChanged > threshold) {
+            // Diverged from the anchor: either the typewriter is still animating
+            // or the scene changed outright. Re-anchor to *this* frame and reset
+            // the stability clock — comparing against a fixed anchor (instead of
+            // the previous tick, as before) means slow incremental drift from
+            // the typewriter effect can't accidentally look "stable" partway
+            // through, and isolated single-frame video noise can't either.
+            state.anchorThumb = thumb;
             state.stableSinceMs = now;
+            return;
         }
 
         const stableFor = now - state.stableSinceMs;
@@ -374,18 +402,17 @@
             return; // not stable long enough yet
         }
 
-        const hash = thumb.join(",");
-        if (hash === state.lastSentHash) {
-            return; // identical to the last frame we already queued/translated — ignore old/repeated dialogue
+        if (state.anchorAlreadySent) {
+            return; // this exact stable scene was already queued for translation
         }
-        state.lastSentHash = hash;
+        state.anchorAlreadySent = true;
 
-        // Stable + different from what we've already queued: crop the
-        // full-resolution region and queue it for translation. Using a Blob
-        // (binary) instead of a base64 data URL roughly cuts payload size by
-        // a third, and this now travels over plain HTTP, never the Blazor
-        // circuit (see Program.cs's /api/translate — the circuit has a small
-        // default message-size limit that a full-res JPEG easily blows past).
+        // Stable + not yet sent for this anchor: crop the full-resolution region
+        // and queue it for translation. Using a Blob (binary) instead of a
+        // base64 data URL roughly cuts payload size by a third, and this now
+        // travels over plain HTTP, never the Blazor circuit (see Program.cs's
+        // /api/translate — the circuit has a small default message-size limit
+        // that a full-res JPEG easily blows past).
         state.cropCanvas.width = rect.w;
         state.cropCanvas.height = rect.h;
         state.cropCtx.drawImage(video, rect.x, rect.y, rect.w, rect.h, 0, 0, rect.w, rect.h);
@@ -400,9 +427,9 @@
         state.dotNetRef = dotNetRef;
         state.region = region;
         state.settings = settings;
-        state.prevThumb = null;
+        state.anchorThumb = null;
         state.stableSinceMs = null;
-        state.lastSentHash = null;
+        state.anchorAlreadySent = false;
         state.queue = [];
         state.processing = false;
         stopLoop();

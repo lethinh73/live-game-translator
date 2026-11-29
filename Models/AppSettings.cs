@@ -13,10 +13,16 @@ public class AppSettings
     public int DebounceMs { get; set; } = 300;
 
     /// <summary>
-    /// Sensitivity threshold (0-100) for the grayscale thumbnail frame-diff.
-    /// Lower = more sensitive (triggers "animating" state on smaller changes).
+    /// Sensitivity threshold: percentage (0-100) of the 64x16 binarized
+    /// thumbnail's pixels that must flip relative to the current stability
+    /// anchor before a frame counts as a genuine scene/text change. Lower =
+    /// more sensitive. Percent-of-flipped-pixels on a binarized (black/white)
+    /// image is deliberately used instead of a raw grayscale difference
+    /// average: it is far more resistant to screen-share video re-encoding
+    /// noise, which otherwise made visually static dialogue boxes
+    /// intermittently register as "changed" and get re-translated/duplicated.
     /// </summary>
-    public double SensitivityThreshold { get; set; } = 6.0;
+    public double SensitivityThreshold { get; set; } = 10.0;
 
     public string CustomGlossary { get; set; } = string.Empty;
 
