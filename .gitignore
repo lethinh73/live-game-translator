@@ -4,3 +4,4 @@ obj/
 .vs/
 data/
 appsettings.*.local.json
+certs/

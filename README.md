@@ -16,9 +16,10 @@ original app's multi-monitor region selector.
 
 - **Server (C#):** ASP.NET Core Blazor Server, `net10.0`.
   - `Services/GeminiTranslationService.cs` — streams a cropped JPEG to the Gemini
-    `streamGenerateContent` SSE endpoint with `thinkingConfig.thinkingBudget = 0`
-    and `temperature = 0.2` for minimum latency, relaying text chunks back to the
-    UI as they arrive.
+    `streamGenerateContent` SSE endpoint, trying `thinkingConfig.thinkingBudget = 0`
+    first for minimum latency and transparently retrying without it on a 400
+    (some lite-tier models, confirmed with `gemini-3.5-flash-lite`, reject a zero
+    thinking budget), relaying text chunks back to the UI as they arrive.
   - `Services/SettingsService.cs` — persists API key, model, debounce, sensitivity,
     glossary and capture region to `/data/settings.json` (survives container
     restarts when `/data` is a mounted volume).
@@ -42,13 +43,44 @@ original app's multi-monitor region selector.
 Everything builds and runs inside Docker — no .NET SDK needs to be installed on
 the host.
 
+### HTTPS is required
+
+`navigator.mediaDevices` (and therefore `getDisplayMedia`) is only exposed by
+browsers on a "secure context" — HTTPS or `localhost`. Opening this app over
+plain `http://<lan-ip>:8080` loads fine, but `mediaDevices` will be `undefined`
+and the "Select Dialogue Region" button fails with
+`Cannot read properties of undefined (reading 'getDisplayMedia')`.
+
+Generate a self-signed cert once (replace the SANs with your own host/IP):
+
 ```bash
-docker build -t personalivetranslator .
-docker run -d --name plt -p 8080:8080 -v plt-data:/data personalivetranslator
+mkdir -p certs
+openssl req -x509 -newkey rsa:2048 -nodes -keyout certs/key.pem -out certs/cert.pem \
+  -days 825 -subj "/CN=your-host" \
+  -addext "subjectAltName=DNS:your-host,DNS:localhost,IP:your.lan.ip,IP:127.0.0.1"
+CERT_PW=$(openssl rand -base64 24 | tr -d '=+/')
+openssl pkcs12 -export -out certs/plt.pfx -inkey certs/key.pem -in certs/cert.pem -passout pass:"$CERT_PW"
+rm certs/key.pem certs/cert.pem
+echo "$CERT_PW" > certs/.certpw   # keep this, you need it below
 ```
 
-Then open `http://<host>:8080` **in a browser on the machine playing the game**
-(screen sharing must originate from that machine's browser).
+```bash
+docker build -t personalivetranslator .
+
+CERT_PW=$(cat certs/.certpw)
+docker run -d --name plt --restart unless-stopped \
+  -p 8080:8080 -p 8443:8443 \
+  -v plt-data:/data \
+  -v "$(pwd)/certs/plt.pfx:/https/plt.pfx:ro" \
+  -e ASPNETCORE_URLS="http://+:8080;https://+:8443" \
+  -e ASPNETCORE_Kestrel__Certificates__Default__Path=/https/plt.pfx \
+  -e ASPNETCORE_Kestrel__Certificates__Default__Password="$CERT_PW" \
+  personalivetranslator
+```
+
+Then open `https://<host>:8443` **in a browser on the machine playing the
+game** (screen sharing must originate from that machine's browser) and click
+through the self-signed certificate warning once ("Advanced" → "Proceed").
 
 ### Local dev (still via Docker, no host SDK install)
 
@@ -56,6 +88,8 @@ Then open `http://<host>:8080` **in a browser on the machine playing the game**
 docker run --rm -it -v "$(pwd)":/src -w /src -p 8080:8080 \
   mcr.microsoft.com/dotnet/sdk:10.0 dotnet run --urls http://+:8080
 ```
+(No `getDisplayMedia` over plain HTTP here either — fine for UI/layout
+iteration, but use the HTTPS Docker setup above to actually test capture.)
 
 ## Usage
 
@@ -70,8 +104,18 @@ docker run --rm -it -v "$(pwd)":/src -w /src -p 8080:8080 \
 
 ## Notes
 
-- Models: `gemini-3.5-flash-lite` (default, fastest) or `gemini-3.8-flash`.
+- Models: `gemini-3.5-flash-lite` (default, fastest, ~1.3s end-to-end in
+  testing) or `gemini-3.8-flash` (slower, ~3.6s, but keeps speaker-name
+  formatting more consistently).
 - The browser's "Stop sharing" control also stops the translate loop
   automatically.
 - `/data/settings.json` holds your API key in plaintext locally — mount `/data`
   as a private volume, don't commit it.
+- `certs/` (the self-signed key/cert/password) is gitignored — regenerate it
+  per deployment, never commit it.
+- **Known pitfall for anyone touching the Dockerfile:** don't split the build
+  into `COPY csproj; dotnet restore; COPY .; dotnet publish --no-restore`. That
+  classic caching trick silently drops `_framework/blazor.web.js` from the
+  published output on this SDK (build still reports success, but the page's
+  SignalR circuit never loads and every button becomes a dead click). Always
+  `dotnet publish` with the full source already present.
