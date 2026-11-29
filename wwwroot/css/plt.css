@@ -1,0 +1,210 @@
+/* PersonaLiveTranslator dark reader UI.
+ *
+ * Colors/radii/fonts are consumed as Astryx (Meta's open-source design
+ * system) design tokens — see Components/App.razor for how reset.css/
+ * theme.css/fonts.css are wired in. This file is intentionally unlayered
+ * plain CSS, so per Astryx's own cascade docs it naturally wins over the
+ * `astryx-base`/`astryx-theme` layers regardless of selector specificity;
+ * no !important needed anywhere below.
+ */
+
+html, body {
+    margin: 0;
+    background: var(--color-background-body);
+    color: var(--color-text-primary);
+    font-family: var(--font-family-body);
+}
+
+.plt-root {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-height: 100vh;
+    padding: 1rem 1.25rem;
+    box-sizing: border-box;
+}
+
+.plt-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    background: var(--color-background-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-container);
+    padding: 0.6rem 0.75rem;
+}
+
+.plt-spacer {
+    flex: 1 1 auto;
+}
+
+.plt-btn {
+    background: var(--color-background-muted);
+    color: var(--color-text-primary);
+    border: 1px solid var(--color-border-emphasized);
+    border-radius: var(--radius-element);
+    padding: 0.5rem 1rem;
+    font-family: var(--font-family-body);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.plt-btn:hover:not(:disabled) {
+    border-color: var(--color-border-blue);
+}
+
+.plt-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.plt-btn-primary {
+    background: var(--color-success);
+    border-color: var(--color-success);
+    color: var(--color-on-success);
+}
+
+.plt-btn-danger {
+    background: var(--color-error);
+    border-color: var(--color-error);
+    color: var(--color-on-error);
+}
+
+.plt-region-label {
+    color: var(--color-text-secondary);
+    font-size: 0.85rem;
+    white-space: nowrap;
+}
+
+.plt-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    font-size: 0.72rem;
+    color: var(--color-text-secondary);
+}
+
+.plt-input {
+    background: var(--color-background-muted);
+    color: var(--color-text-primary);
+    border: 1px solid var(--color-border-emphasized);
+    border-radius: var(--radius-inner);
+    padding: 0.45rem 0.6rem;
+    font-family: var(--font-family-body);
+}
+
+.plt-apikey {
+    min-width: 180px;
+}
+
+.plt-num {
+    width: 80px;
+}
+
+.plt-glossary {
+    background: var(--color-background-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-container);
+    padding: 0.5rem 0.75rem;
+    color: var(--color-text-secondary);
+}
+
+.plt-glossary summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.85rem;
+    color: var(--color-text-primary);
+}
+
+.plt-textarea {
+    width: 100%;
+    margin-top: 0.5rem;
+    background: var(--color-background-muted);
+    color: var(--color-text-primary);
+    border: 1px solid var(--color-border-emphasized);
+    border-radius: var(--radius-inner);
+    padding: 0.5rem;
+    font-family: var(--font-family-body);
+    resize: vertical;
+    box-sizing: border-box;
+}
+
+.plt-status {
+    background: var(--color-background-green);
+    border: 1px solid var(--color-border-green);
+    color: var(--color-text-success);
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--radius-element);
+    font-size: 0.85rem;
+}
+
+.plt-status-error {
+    background: var(--color-background-red);
+    border-color: var(--color-border-red);
+    color: var(--color-text-error);
+}
+
+.plt-reader {
+    background: var(--color-background-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-container);
+    padding: 1.5rem;
+    min-height: 140px;
+    display: flex;
+    align-items: center;
+    box-shadow: var(--shadow-low);
+}
+
+.plt-current {
+    font-size: 22pt;
+    line-height: 1.4;
+    font-weight: 500;
+    color: var(--color-text-primary);
+    width: 100%;
+}
+
+.plt-current.plt-pulse {
+    color: var(--color-text-info);
+}
+
+.plt-placeholder {
+    color: var(--color-text-disabled);
+    font-style: italic;
+    font-size: 16pt;
+}
+
+.plt-history {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    background: var(--color-background-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-container);
+    padding: 0.75rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.plt-history-item {
+    display: flex;
+    gap: 0.75rem;
+    padding: 0.4rem 0;
+    border-bottom: 1px solid var(--color-border);
+    font-size: 13pt;
+}
+
+.plt-history-item:last-child {
+    border-bottom: none;
+}
+
+.plt-history-time {
+    color: var(--color-text-disabled);
+    font-size: 0.75rem;
+    white-space: nowrap;
+    padding-top: 0.2rem;
+}
+
+.plt-history-text {
+    color: var(--color-text-secondary);
+}
