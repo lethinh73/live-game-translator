@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.DataProtection;
 using PersonaLiveTranslator.Components;
 using PersonaLiveTranslator.Services;
@@ -42,5 +43,61 @@ app.UseAntiforgery();
 app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
+
+// Dedicated plain-HTTP endpoint for uploading a captured dialogue-box JPEG and
+// streaming back the Gemini translation as Server-Sent Events. Deliberately
+// NOT routed through the Blazor Server SignalR circuit: that channel is meant
+// for small UI-update messages and has a ~32KB default message size limit.
+// A full-resolution JPEG crop of a large dialogue region easily exceeds that,
+// which silently kills the circuit the instant it's sent (confirmed: the
+// browser then auto-reconnects a brand new circuit every ~200ms forever,
+// matching the capture poll interval exactly).
+app.MapPost("/api/translate", async (
+    HttpRequest request,
+    HttpResponse response,
+    SettingsService settingsService,
+    GeminiTranslationService gemini,
+    CancellationToken ct) =>
+{
+    var settings = settingsService.Current;
+    if (string.IsNullOrWhiteSpace(settings.ApiKey))
+    {
+        response.StatusCode = StatusCodes.Status400BadRequest;
+        await response.WriteAsync("Gemini API key is not configured.", ct);
+        return;
+    }
+
+    using var ms = new MemoryStream();
+    await request.Body.CopyToAsync(ms, ct);
+    var jpegBytes = ms.ToArray();
+
+    response.ContentType = "text/event-stream";
+    response.Headers.CacheControl = "no-cache";
+
+    async Task WriteEventAsync(string eventName, string data)
+    {
+        if (eventName != "message")
+        {
+            await response.WriteAsync($"event: {eventName}\n", ct);
+        }
+        await response.WriteAsync($"data: {JsonSerializer.Serialize(data)}\n\n", ct);
+        await response.Body.FlushAsync(ct);
+    }
+
+    try
+    {
+        var full = await gemini.TranslateStreamAsync(
+            jpegBytes,
+            settings,
+            chunk => WriteEventAsync("message", chunk),
+            ct);
+
+        await WriteEventAsync("done", full);
+    }
+    catch (Exception ex)
+    {
+        await WriteEventAsync("error", ex.Message);
+    }
+}).DisableAntiforgery();
 
 app.Run();

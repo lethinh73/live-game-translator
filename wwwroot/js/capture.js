@@ -20,7 +20,16 @@
         thumbCanvas: null,
         thumbCtx: null,
         cropCanvas: null,
-        cropCtx: null
+        cropCtx: null,
+        // Translation request queue: distinct stable frames are pushed here and
+        // drained one at a time over plain HTTP (never over the Blazor circuit —
+        // see Program.cs's /api/translate for why). A frame that is still
+        // identical to one already queued/in-flight is never enqueued (the
+        // hash check in tick() handles that), but a *new* frame is always
+        // queued even if a previous translation hasn't finished yet, so a fast
+        // typewriter sequence never silently drops a line of dialogue.
+        queue: [],
+        processing: false
     };
 
     function ensureVideo() {
@@ -227,6 +236,102 @@
         };
     }
 
+    // ---- Translation request queue (plain HTTP, never the Blazor circuit) ---
+
+    function enqueueFrame(blob) {
+        state.queue.push(blob);
+        // Cap the backlog: if the server falls badly behind, keep only the
+        // most recent frames rather than translating an ever-growing backlog
+        // of stale dialogue out of order.
+        if (state.queue.length > 5) {
+            state.queue.shift();
+        }
+        processQueueIfIdle();
+    }
+
+    async function processQueueIfIdle() {
+        if (state.processing) {
+            return;
+        }
+        const blob = state.queue.shift();
+        if (!blob) {
+            return;
+        }
+        state.processing = true;
+        try {
+            await sendFrameForTranslation(blob);
+        } finally {
+            state.processing = false;
+            processQueueIfIdle();
+        }
+    }
+
+    async function sendFrameForTranslation(blob) {
+        const ref = state.dotNetRef;
+        if (ref) {
+            await ref.invokeMethodAsync("OnTranslationStart");
+        }
+
+        try {
+            const res = await fetch("/api/translate", {
+                method: "POST",
+                headers: { "Content-Type": "image/jpeg" },
+                body: blob
+            });
+
+            if (!res.ok || !res.body) {
+                const text = await res.text().catch(() => "");
+                if (ref) {
+                    await ref.invokeMethodAsync("OnTranslationError", text || ("HTTP " + res.status));
+                }
+                return;
+            }
+
+            const reader = res.body.getReader();
+            const decoder = new TextDecoder();
+            let buffer = "";
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                buffer += decoder.decode(value, { stream: true });
+
+                let sepIndex;
+                while ((sepIndex = buffer.indexOf("\n\n")) >= 0) {
+                    const rawEvent = buffer.slice(0, sepIndex);
+                    buffer = buffer.slice(sepIndex + 2);
+
+                    let eventType = "message";
+                    let dataLine = null;
+                    for (const line of rawEvent.split("\n")) {
+                        if (line.startsWith("event:")) {
+                            eventType = line.slice(6).trim();
+                        } else if (line.startsWith("data:")) {
+                            dataLine = line.slice(5).trim();
+                        }
+                    }
+                    if (dataLine === null) continue;
+
+                    let payload;
+                    try { payload = JSON.parse(dataLine); } catch { payload = dataLine; }
+
+                    if (!ref) continue;
+                    if (eventType === "done") {
+                        await ref.invokeMethodAsync("OnTranslationDone", payload);
+                    } else if (eventType === "error") {
+                        await ref.invokeMethodAsync("OnTranslationError", payload);
+                    } else {
+                        await ref.invokeMethodAsync("OnTranslationChunk", payload);
+                    }
+                }
+            }
+        } catch (err) {
+            if (ref) {
+                await ref.invokeMethodAsync("OnTranslationError", err && err.message ? err.message : String(err));
+            }
+        }
+    }
+
     function tick() {
         const video = state.video;
         if (!video || video.readyState < 2 || !state.region) return;
@@ -271,20 +376,24 @@
 
         const hash = thumb.join(",");
         if (hash === state.lastSentHash) {
-            return; // identical to the last frame we already translated
+            return; // identical to the last frame we already queued/translated — ignore old/repeated dialogue
         }
         state.lastSentHash = hash;
 
-        // Stable + different: crop the full-resolution region and send it off.
+        // Stable + different from what we've already queued: crop the
+        // full-resolution region and queue it for translation. Using a Blob
+        // (binary) instead of a base64 data URL roughly cuts payload size by
+        // a third, and this now travels over plain HTTP, never the Blazor
+        // circuit (see Program.cs's /api/translate — the circuit has a small
+        // default message-size limit that a full-res JPEG easily blows past).
         state.cropCanvas.width = rect.w;
         state.cropCanvas.height = rect.h;
         state.cropCtx.drawImage(video, rect.x, rect.y, rect.w, rect.h, 0, 0, rect.w, rect.h);
-        const dataUrl = state.cropCanvas.toDataURL("image/jpeg", 0.85);
-        const base64 = dataUrl.substring(dataUrl.indexOf(",") + 1);
-
-        if (state.dotNetRef) {
-            state.dotNetRef.invokeMethodAsync("OnFrameCaptured", base64);
-        }
+        state.cropCanvas.toBlob((blob) => {
+            if (blob) {
+                enqueueFrame(blob);
+            }
+        }, "image/jpeg", 0.85);
     }
 
     function startLoop(dotNetRef, region, settings) {
@@ -294,6 +403,8 @@
         state.prevThumb = null;
         state.stableSinceMs = null;
         state.lastSentHash = null;
+        state.queue = [];
+        state.processing = false;
         stopLoop();
         state.loopHandle = setInterval(tick, settings.pollIntervalMs || 200);
     }
@@ -303,6 +414,7 @@
             clearInterval(state.loopHandle);
             state.loopHandle = null;
         }
+        state.queue = [];
     }
 
     window.personaCapture = {

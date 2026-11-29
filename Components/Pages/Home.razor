@@ -3,7 +3,6 @@
 @using PersonaLiveTranslator.Models
 @using PersonaLiveTranslator.Services
 @inject SettingsService SettingsService
-@inject GeminiTranslationService GeminiService
 @inject IJSRuntime JS
 @implements IAsyncDisposable
 
@@ -98,7 +97,6 @@
     private string currentTranslation = string.Empty;
     private readonly List<HistoryEntry> history = new();
     private DotNetObjectReference<Home>? selfRef;
-    private CancellationTokenSource? translateCts;
 
     protected override void OnInitialized()
     {
@@ -207,58 +205,44 @@
     }
 
     [JSInvokable]
-    public async Task OnFrameCaptured(string base64Jpeg)
+    public async Task OnTranslationStart()
     {
-        if (isTranslating)
-        {
-            return; // Drop overlapping captures; the next stable frame will retry.
-        }
-
         isTranslating = true;
         currentTranslation = string.Empty;
         await InvokeAsync(StateHasChanged);
+    }
 
-        translateCts?.Cancel();
-        translateCts = new CancellationTokenSource();
+    [JSInvokable]
+    public async Task OnTranslationChunk(string chunk)
+    {
+        currentTranslation += chunk;
+        await InvokeAsync(StateHasChanged);
+    }
 
-        try
+    [JSInvokable]
+    public async Task OnTranslationDone(string fullText)
+    {
+        if (!string.IsNullOrWhiteSpace(fullText))
         {
-            var bytes = Convert.FromBase64String(base64Jpeg);
-            var full = await GeminiService.TranslateStreamAsync(
-                bytes,
-                Settings,
-                async chunk =>
-                {
-                    currentTranslation += chunk;
-                    await InvokeAsync(StateHasChanged);
-                },
-                translateCts.Token);
-
-            if (!string.IsNullOrWhiteSpace(full))
+            history.Insert(0, new HistoryEntry { Text = fullText.Trim() });
+            if (history.Count > 200)
             {
-                history.Insert(0, new HistoryEntry { Text = full.Trim() });
-                if (history.Count > 200)
-                {
-                    history.RemoveAt(history.Count - 1);
-                }
+                history.RemoveAt(history.Count - 1);
             }
-            isError = false;
-            statusMessage = null;
         }
-        catch (OperationCanceledException)
-        {
-            // Superseded by a newer frame; ignore.
-        }
-        catch (Exception ex)
-        {
-            isError = true;
-            statusMessage = $"Lỗi dịch: {ex.Message}";
-        }
-        finally
-        {
-            isTranslating = false;
-            await InvokeAsync(StateHasChanged);
-        }
+        isTranslating = false;
+        isError = false;
+        statusMessage = null;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    [JSInvokable]
+    public async Task OnTranslationError(string message)
+    {
+        isTranslating = false;
+        isError = true;
+        statusMessage = $"Lỗi dịch: {message}";
+        await InvokeAsync(StateHasChanged);
     }
 
     [JSInvokable]
@@ -271,7 +255,6 @@
 
     public async ValueTask DisposeAsync()
     {
-        translateCts?.Cancel();
         if (selfRef is not null)
         {
             try { await JS.InvokeVoidAsync("personaCapture.stopLoop"); }
