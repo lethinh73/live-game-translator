@@ -1,9 +1,9 @@
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
-using PersonaLiveTranslator.Models;
+using LiveGameTranslator.Models;
 
-namespace PersonaLiveTranslator.Services;
+namespace LiveGameTranslator.Services;
 
 /// <summary>
 /// Streams a JPEG dialogue-box crop to the Gemini API and relays the Vietnamese

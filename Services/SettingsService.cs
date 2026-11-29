@@ -1,7 +1,7 @@
 using System.Text.Json;
-using PersonaLiveTranslator.Models;
+using LiveGameTranslator.Models;
 
-namespace PersonaLiveTranslator.Services;
+namespace LiveGameTranslator.Services;
 
 /// <summary>
 /// Loads/saves <see cref="AppSettings"/> as local JSON. A single-user desktop-style

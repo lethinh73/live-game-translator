@@ -1,4 +1,4 @@
-namespace PersonaLiveTranslator.Models;
+namespace LiveGameTranslator.Models;
 
 public class HistoryEntry
 {

@@ -1,9 +1,9 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
-using PersonaLiveTranslator.Models;
-using PersonaLiveTranslator.Services;
+using LiveGameTranslator.Models;
+using LiveGameTranslator.Services;
 
-namespace PersonaLiveTranslator.Components.Pages;
+namespace LiveGameTranslator.Components.Pages;
 
 public partial class Home : IAsyncDisposable
 {

@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.DataProtection;
-using PersonaLiveTranslator.Components;
-using PersonaLiveTranslator.Services;
+using LiveGameTranslator.Components;
+using LiveGameTranslator.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 

@@ -1,4 +1,4 @@
-namespace PersonaLiveTranslator.Services;
+namespace LiveGameTranslator.Services;
 
 /// <summary>
 /// Compares translated text to recent history to catch near-duplicates that

@@ -1,4 +1,4 @@
-namespace PersonaLiveTranslator.Models;
+namespace LiveGameTranslator.Models;
 
 /// <summary>
 /// Persistent user configuration, saved to /data/settings.json so it survives
