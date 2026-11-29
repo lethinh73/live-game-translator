@@ -26,10 +26,10 @@ html, body {
 
 .plt-title {
     margin: 0;
-    font-family: "Manufacturing Consent", "UnifrakturMaguntia", "Old English Text MT", serif;
-    font-weight: 400;
-    font-size: 1.9rem;
-    letter-spacing: 0.02em;
+    font-family: var(--font-family-heading);
+    font-weight: 700;
+    font-size: 1.6rem;
+    letter-spacing: -0.01em;
     color: var(--color-text-primary);
 }
 

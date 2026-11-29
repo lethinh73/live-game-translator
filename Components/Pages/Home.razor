@@ -5,11 +5,11 @@
 @inject SettingsService SettingsService
 @inject IJSRuntime JS
 
-<PageTitle>Persona Live Translator</PageTitle>
+<PageTitle>Live Game Translator</PageTitle>
 
 <div class="plt-root">
 
-    <h1 class="plt-title">Persona Live Translator</h1>
+    <h1 class="plt-title">Live Game Translator</h1>
 
     <div class="plt-topbar">
         <button class="plt-btn @(isRunning ? "plt-btn-danger" : "plt-btn-primary")" @onclick="ToggleStartStop">
@@ -19,6 +19,28 @@
         <button class="plt-btn" @onclick="SelectRegion" disabled="@isRunning">
             Select Dialogue Region
         </button>
+
+        <label class="plt-field">
+            Nguồn capture
+            <select class="plt-input" @bind="Settings.CaptureSource" @bind:after="OnCaptureSourceChanged" disabled="@isRunning">
+                <option value="screen">Screen Share</option>
+                <option value="camera">Camera</option>
+            </select>
+        </label>
+
+        @if (Settings.CaptureSource == "camera")
+        {
+            <label class="plt-field">
+                Camera
+                <select class="plt-input" @bind="Settings.CameraDeviceId" @bind:after="PersistSettings" disabled="@isRunning">
+                    <option value="">Mặc định (camera sau)</option>
+                    @foreach (var cam in cameras)
+                    {
+                        <option value="@cam.DeviceId">@cam.Label</option>
+                    }
+                </select>
+            </label>
+        }
 
         <span class="plt-region-label">
             @if (Settings.Region is null)
@@ -55,8 +77,8 @@
     </div>
 
     <details class="plt-glossary">
-        <summary>Custom Glossary / Character Context</summary>
-        <textarea class="plt-textarea" rows="4" placeholder="e.g. Morgana = mèo tên Morgana, xưng 'tôi', gọi người chơi là 'cậu chủ'..."
+        <summary>Custom Glossary / Character Context (tuỳ chọn, theo từng game)</summary>
+        <textarea class="plt-textarea" rows="4" placeholder="e.g. Tên nhân vật, cách xưng hô, thuật ngữ riêng của game này..."
                   @bind="Settings.CustomGlossary" @bind:event="oninput" @onchange="PersistSettings"></textarea>
     </details>
 

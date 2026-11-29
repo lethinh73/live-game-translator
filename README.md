@@ -1,16 +1,21 @@
 # PersonaLiveTranslator
 
-Live-translates JRPG dialogue (e.g. Persona) from your game screen into Vietnamese
-in ~1-2 seconds, with no hotkeys during gameplay.
+Live-translates in-game dialogue from any video game into Vietnamese in ~1-2
+seconds, with no hotkeys during gameplay.
 
 **Platform note:** this was originally specced as a Windows WPF desktop app, but it
 runs here on Debian/Linux. There is no WPF or Win32 screen-capture API on Linux, so
 this is reimplemented as an **ASP.NET Core Blazor Server web app (.NET 10)**. You
-open it in a browser **on the machine that is actually playing the game** (Windows,
-macOS or Linux — anywhere Chrome/Edge runs), and the browser's own
-[Screen Capture API](https://developer.mozilla.org/en-US/docs/Web/API/Screen_Capture_API)
-lets you pick exactly which monitor/window to share — the web equivalent of the
-original app's multi-monitor region selector.
+open it in a browser and pick one of two capture sources:
+- **Screen Share**, via the browser's own
+  [Screen Capture API](https://developer.mozilla.org/en-US/docs/Web/API/Screen_Capture_API)
+  — open it in a browser **on the machine that is actually playing the game**
+  (Windows, macOS or Linux — anywhere Chrome/Edge runs) and pick exactly which
+  monitor/window to share.
+- **Camera**, via `getUserMedia` — point a phone or webcam's camera at *any*
+  physical screen instead: a handheld console, a TV, another PC that can't
+  screen-share into this browser, etc. This is the only option for consoles/
+  handhelds, and works for literally any game on any device.
 
 ## Architecture
 
@@ -23,9 +28,11 @@ original app's multi-monitor region selector.
   - `Services/SettingsService.cs` — persists API key, model, debounce, sensitivity,
     glossary and capture region to `/data/settings.json` (survives container
     restarts when `/data` is a mounted volume).
-- **Client (JS, `wwwroot/js/capture.js`):** screen capture must happen in the
-  browser on the gaming PC, not on the server, so this runs entirely client-side:
-  - `getDisplayMedia` to share a monitor/window.
+- **Client (JS, `wwwroot/js/capture.js`):** capture must happen client-side in
+  the browser on the device that can see the game, not on the server:
+  - `getDisplayMedia` (Screen Share) or `getUserMedia` (Camera) to obtain the
+    video stream — everything downstream (region selector, diffing, cropping)
+    is source-agnostic once a stream exists.
   - A full-screen overlay + canvas for dragging a selection rectangle over the
     live shared feed (Esc to cancel), normalized to the video's intrinsic
     resolution so it's resolution/DPI independent.
@@ -94,13 +101,15 @@ iteration, but use the HTTPS Docker setup above to actually test capture.)
 ## Usage
 
 1. Enter your Gemini API key.
-2. Click **Select Dialogue Region**, grant screen-share permission, choose the
-   monitor/window showing the game, then drag a box over the dialogue area.
-3. Click **Start**. Keep playing — no hotkeys needed. Translations stream into
+2. Pick a capture source (**Screen Share** or **Camera**, e.g. a phone pointed at
+   a console/TV).
+3. Click **Select Dialogue Region**, grant the corresponding permission, then
+   drag a box over the dialogue area.
+4. Click **Start**. Keep playing — no hotkeys needed. Translations stream into
    the reader area as Gemini generates them, with prior lines kept in the
    history below.
-4. Optionally expand **Custom Glossary / Character Context** to pin character
-   names/pronouns for consistent translation.
+5. Optionally expand **Custom Glossary / Character Context** to pin character
+   names/pronouns/terminology specific to whatever game you're translating.
 
 ## Notes
 

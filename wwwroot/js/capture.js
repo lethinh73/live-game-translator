@@ -1,9 +1,8 @@
-// PersonaLiveTranslator capture pipeline — runs entirely in the browser because
-// screen capture must happen on the machine actually playing the game (the
-// Windows gaming PC opens this page in Chrome/Edge), not on the server that
-// hosts the Blazor app. The browser's Screen Capture API lets the user pick
-// *which* monitor/window to share, which is the web equivalent of the
-// original WPF app's "virtual screen across all monitors" picker.
+// Live Translator capture pipeline — runs entirely in the browser because
+// capture must happen on the machine/device that can actually see the game
+// (a PC's screen via screen share, or a phone/webcam camera pointed at any
+// screen — handheld console, TV, another PC, etc.), not on the server that
+// hosts the Blazor app.
 (function () {
     "use strict";
 
@@ -44,19 +43,34 @@
         return state.video;
     }
 
-    async function startShare() {
+    // mode: "screen" (getDisplayMedia — share a monitor/window, for games that
+    // run in the same browser's OS) or "camera" (getUserMedia — point a
+    // webcam/phone camera at any physical screen: handheld consoles, TVs, a
+    // second PC that can't screen-share into this browser, etc.). Both paths
+    // converge on the same state.stream/state.video, so everything downstream
+    // (region selector, crop loop, diffing) is already source-agnostic.
+    async function startCapture(mode, deviceId) {
         try {
-            const stream = await navigator.mediaDevices.getDisplayMedia({
-                video: { frameRate: 10 },
-                audio: false
-            });
+            const stream = mode === "camera"
+                ? await navigator.mediaDevices.getUserMedia({
+                    video: deviceId
+                        ? { deviceId: { exact: deviceId }, frameRate: 15 }
+                        : { facingMode: { ideal: "environment" }, frameRate: 15 },
+                    audio: false
+                })
+                : await navigator.mediaDevices.getDisplayMedia({
+                    video: { frameRate: 10 },
+                    audio: false
+                });
+
             state.stream = stream;
             const video = ensureVideo();
             video.srcObject = stream;
             await video.play();
 
-            // Stop everything cleanly if the user ends sharing from the browser's
-            // own "Stop sharing" bar instead of our Stop button.
+            // Stop everything cleanly if the source ends on its own — the
+            // browser's "Stop sharing" bar for screen share, or the camera
+            // device being unplugged/revoked for camera mode.
             stream.getVideoTracks()[0].addEventListener("ended", () => {
                 stopLoop();
                 state.stream = null;
@@ -81,6 +95,24 @@
 
     function isSharing() {
         return !!state.stream;
+    }
+
+    // Lists camera-type input devices so the UI can offer a picker when a
+    // machine has more than one (e.g. a phone's front + back camera, or a
+    // laptop with both a built-in webcam and a USB capture card). Device
+    // labels are only populated after a getUserMedia permission prompt has
+    // been granted at least once in this session; before that they come back
+    // as generic "camera 1/2" placeholders, which is a browser privacy limit,
+    // not a bug here.
+    async function listCameras() {
+        try {
+            const devices = await navigator.mediaDevices.enumerateDevices();
+            return devices
+                .filter(d => d.kind === "videoinput")
+                .map((d, i) => ({ deviceId: d.deviceId, label: d.label || `Camera ${i + 1}` }));
+        } catch {
+            return [];
+        }
     }
 
     // ---- Region selector overlay --------------------------------------------
@@ -445,9 +477,10 @@
     }
 
     window.personaCapture = {
-        startShare,
+        startCapture,
         stopShare,
         isSharing,
+        listCameras,
         openRegionSelector,
         startLoop,
         stopLoop

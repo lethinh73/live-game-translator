@@ -33,6 +33,20 @@ public class AppSettings
     public CaptureRegion? Region { get; set; }
 
     public int PollIntervalMs { get; set; } = 200;
+
+    /// <summary>
+    /// "screen" (browser Screen Capture API — share a monitor/window on this
+    /// machine) or "camera" (getUserMedia — point a webcam/phone camera at
+    /// any physical screen: handheld consoles, TVs, a second PC, etc.).
+    /// </summary>
+    public string CaptureSource { get; set; } = "screen";
+
+    /// <summary>
+    /// Preferred camera device id when CaptureSource is "camera" and the
+    /// device has more than one (e.g. a phone's front/back camera). Empty
+    /// means "let the browser pick" (defaults to the rear/environment camera).
+    /// </summary>
+    public string? CameraDeviceId { get; set; }
 }
 
 public class CaptureRegion

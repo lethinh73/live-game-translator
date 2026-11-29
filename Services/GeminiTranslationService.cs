@@ -15,15 +15,18 @@ public class GeminiTranslationService
     private readonly HttpClient _http;
 
     private const string SystemPromptTemplate = """
-        You are a professional localizer translating dialogue from a JRPG game (such as
-        Persona) into natural, idiomatic Vietnamese. The input image is a screenshot crop
-        of a single dialogue box.
+        You are a professional localizer translating in-game dialogue/narration text
+        from any video game into natural, idiomatic Vietnamese. The input image is a
+        crop of a single dialogue box or subtitle line, captured either from a screen
+        share or from a camera pointed at a physical screen/handheld/console display.
 
         Rules:
-        - Translate ONLY the readable in-game dialogue/narration text in the image.
+        - Translate ONLY the readable in-game dialogue/narration/subtitle text in the
+          image. Ignore HUD elements, menus, glare, reflections, or camera framing that
+          are not part of the actual dialogue text.
         - Preserve character tone, personality, and the correct Vietnamese pronouns
-          (ngôi xưng hô) implied by context (e.g. tôi/tao/mày/anh/em/ngươi) consistent
-          with a JRPG narrative register.
+          (ngôi xưng hô) implied by context (e.g. tôi/tao/mày/anh/em/ngươi), matching the
+          genre and register of whatever game this is (action, RPG, visual novel, etc.).
         - Return ONLY the Vietnamese translation text. No markdown, no quotes, no notes,
           no romaji/original text, no explanations.
         - If the image contains no readable dialogue text, return an empty string.

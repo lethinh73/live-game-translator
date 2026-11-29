@@ -24,6 +24,7 @@ public partial class Home : IAsyncDisposable
     private string? statusMessage;
     private string currentTranslation = string.Empty;
     private readonly List<HistoryEntry> history = new();
+    private readonly List<CameraOption> cameras = new();
     private DotNetObjectReference<Home>? selfRef;
 
     protected override void OnInitialized()
@@ -38,7 +39,9 @@ public partial class Home : IAsyncDisposable
             SensitivityThreshold = saved.SensitivityThreshold,
             CustomGlossary = saved.CustomGlossary,
             Region = saved.Region,
-            PollIntervalMs = saved.PollIntervalMs
+            PollIntervalMs = saved.PollIntervalMs,
+            CaptureSource = saved.CaptureSource,
+            CameraDeviceId = saved.CameraDeviceId
         };
     }
 
@@ -47,19 +50,40 @@ public partial class Home : IAsyncDisposable
         await SettingsService.SaveAsync(Settings);
     }
 
+    private async Task OnCaptureSourceChanged()
+    {
+        await PersistSettings();
+        if (Settings.CaptureSource == "camera")
+        {
+            await RefreshCameraListAsync();
+        }
+    }
+
+    private async Task RefreshCameraListAsync()
+    {
+        var found = await JS.InvokeAsync<List<CameraOption>>("personaCapture.listCameras");
+        cameras.Clear();
+        cameras.AddRange(found);
+        StateHasChanged();
+    }
+
     private async Task SelectRegion()
     {
         statusMessage = null;
         var sharing = await JS.InvokeAsync<bool>("personaCapture.isSharing");
         if (!sharing)
         {
-            var result = await JS.InvokeAsync<ShareResult>("personaCapture.startShare");
+            var result = await JS.InvokeAsync<ShareResult>("personaCapture.startCapture", Settings.CaptureSource, Settings.CameraDeviceId);
             if (!result.Ok)
             {
                 isError = true;
-                statusMessage = $"Không thể chia sẻ màn hình: {result.Error}";
+                statusMessage = $"Không thể bắt đầu capture: {result.Error}";
                 StateHasChanged();
                 return;
+            }
+            if (Settings.CaptureSource == "camera")
+            {
+                await RefreshCameraListAsync();
             }
         }
 
@@ -107,11 +131,11 @@ public partial class Home : IAsyncDisposable
         var sharing = await JS.InvokeAsync<bool>("personaCapture.isSharing");
         if (!sharing)
         {
-            var result = await JS.InvokeAsync<ShareResult>("personaCapture.startShare");
+            var result = await JS.InvokeAsync<ShareResult>("personaCapture.startCapture", Settings.CaptureSource, Settings.CameraDeviceId);
             if (!result.Ok)
             {
                 isError = true;
-                statusMessage = $"Không thể chia sẻ màn hình: {result.Error}";
+                statusMessage = $"Không thể bắt đầu capture: {result.Error}";
                 StateHasChanged();
                 return;
             }
@@ -189,7 +213,7 @@ public partial class Home : IAsyncDisposable
     public async Task OnShareEnded()
     {
         isRunning = false;
-        statusMessage = "Chia sẻ màn hình đã dừng.";
+        statusMessage = "Nguồn capture đã dừng.";
         await InvokeAsync(StateHasChanged);
     }
 
@@ -219,5 +243,11 @@ public partial class Home : IAsyncDisposable
     {
         public bool Ok { get; set; }
         public string? Error { get; set; }
+    }
+
+    private sealed class CameraOption
+    {
+        public string DeviceId { get; set; } = string.Empty;
+        public string Label { get; set; } = string.Empty;
     }
 }
